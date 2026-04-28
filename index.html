@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EO 報表系統</title>
+<link rel="stylesheet" href="https://unpkg.com/element-plus@2.4.4/dist/index.css">
+<link rel="stylesheet" href="https://unpkg.com/element-plus@2.4.4/theme-chalk/dark/css-vars.css" id="dark-css" disabled>
+<style>
+:root {
+  --eo-primary: #409eff;
+  --eo-bg: #f0f2f5;
+  --eo-card-bg: #ffffff;
+  --eo-nav-bg: #1a1f36;
+  --eo-nav-text: #fff;
+  --eo-font-size: 14px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { font-size: var(--eo-font-size); }
+body { font-family: 'Microsoft JhengHei', 'PingFang TC', 'Noto Sans TC', sans-serif; background: var(--eo-bg); min-height: 100vh; }
+
+/* Navbar */
+.eo-navbar {
+  background: var(--eo-nav-bg);
+  color: var(--eo-nav-text);
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  height: 56px;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  box-shadow: 0 2px 8px rgba(0,0,0,.15);
+}
+.eo-logo {
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin-right: 8px;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.eo-logo-icon {
+  width: 28px; height: 28px;
+  background: linear-gradient(135deg, #409eff, #67c23a);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; color: #fff; font-weight: bold;
+}
+.eo-subtitle {
+  font-size: .75rem;
+  color: #8b95a5;
+  margin-right: 32px;
+  white-space: nowrap;
+}
+.eo-nav-links {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+.eo-nav-links a {
+  color: #b0b8c8;
+  text-decoration: none;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: .9rem;
+  transition: all .2s;
+  white-space: nowrap;
+}
+.eo-nav-links a:hover { color: #fff; background: rgba(255,255,255,.08); }
+.eo-nav-links a.active { color: #fff; background: rgba(64,158,255,.25); }
+.eo-nav-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Layout */
+.eo-main {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 20px 24px 40px;
+}
+.page-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 20px;
+  color: #1a1f36;
+}
+
+/* Dashboard cards */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: var(--eo-card-bg);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  transition: transform .2s, box-shadow .2s;
+}
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,.1);
+}
+.stat-card .label {
+  font-size: .85rem;
+  color: #909399;
+  margin-bottom: 8px;
+}
+.stat-card .value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #303133;
+}
+.stat-card .unit {
+  font-size: .85rem;
+  color: #909399;
+  margin-left: 2px;
+}
+.stat-card.blue .value { color: #409eff; }
+.stat-card.green .value { color: #67c23a; }
+.stat-card.orange .value { color: #e6a23c; }
+.stat-card.red .value { color: #f56c6c; }
+.stat-card.purple .value { color: #a855f7; }
+
+.info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+/* Connection status */
+.conn-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.conn-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: #67c23a;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .5; }
+}
+
+/* Filter bar */
+.filter-bar {
+  background: var(--eo-card-bg);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.06);
+}
+
+/* Table card view */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+.data-card {
+  background: var(--eo-card-bg);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  transition: transform .2s;
+}
+.data-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,.1);
+}
+.data-card .card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #f0f0f0;
+}
+.data-card .card-name {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.data-card .card-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  font-size: .9rem;
+}
+.data-card .card-label { color: #909399; }
+
+/* Sync log */
+.sync-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f5f5f5;
+}
+.sync-item:last-child { border-bottom: none; }
+.sync-time { color: #909399; font-size: .85rem; white-space: nowrap; }
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  .info-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .stat-grid { grid-template-columns: 1fr; }
+  .eo-nav-links { display: none; }
+  .eo-main { padding: 12px; }
+}
+
+/* Settings page */
+.settings-section {
+  background: var(--eo-card-bg);
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.06);
+}
+.settings-section h3 {
+  margin-bottom: 16px;
+  font-size: 1.1rem;
+}
+
+/* Summary tags row */
+.summary-tags {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- Navbar -->
+  <div class="eo-navbar">
+    <div class="eo-logo">
+      <div class="eo-logo-icon">EO</div>
+      <span>EO 報表系統</span>
+    </div>
+    <span class="eo-subtitle">Telegram 自動同步</span>
+    <div class="eo-nav-links">
+      <a v-for="r in routes" :key="r.path"
+         :href="'#' + r.path"
+         :class="{ active: currentRoute === r.path }"
+         @click="currentRoute = r.path">
+        {{ r.label }}
+      </a>
+    </div>
+    <div class="eo-nav-right">
+      <el-button size="small" @click="changeFontSize(1)" round>A+</el-button>
+      <el-button size="small" @click="changeFontSize(-1)" round>A-</el-button>
+    </div>
+  </div>
+
+  <div class="eo-main">
+
+    <!-- ========== Dashboard ========== -->
+    <template v-if="currentRoute === '/'">
+      <h2 class="page-title">總覽 Dashboard</h2>
+
+      <div class="info-grid">
+        <!-- Telegram Status -->
+        <el-card shadow="hover">
+          <template #header><strong>Telegram 連線狀態</strong></template>
+          <div class="conn-status">
+            <div class="conn-dot"></div>
+            <span style="color:#67c23a;font-weight:600">已連線</span>
+          </div>
+          <div style="margin-top:12px;color:#909399;font-size:.85rem">
+            群組：EO 報表工作群<br>
+            最後同步：{{ lastSyncTime }}<br>
+            Bot ID：@eo_report_bot
+          </div>
+        </el-card>
+
+        <!-- Daily Import -->
+        <el-card shadow="hover">
+          <template #header><strong>今日匯入摘要</strong></template>
+          <div style="display:flex;gap:24px;margin-top:4px">
+            <div>
+              <div style="font-size:2rem;font-weight:700;color:#409eff">36</div>
+              <div style="color:#909399;font-size:.85rem">已匯入</div>
+            </div>
+            <div>
+              <div style="font-size:2rem;font-weight:700;color:#67c23a">32</div>
+              <div style="color:#909399;font-size:.85rem">解析成功</div>
+            </div>
+            <div>
+              <div style="font-size:2rem;font-weight:700;color:#e6a23c">4</div>
+              <div style="color:#909399;font-size:.85rem">待人工確認</div>
+            </div>
+          </div>
+        </el-card>
+      </div>
+
+      <!-- Financial Overview -->
+      <h3 style="margin-bottom:12px;font-size:1.1rem">財務總覽</h3>
+      <div class="stat-grid">
+        <div class="stat-card blue">
+          <div class="label">出款</div>
+          <div class="value">125.6<span class="unit">萬</span></div>
+        </div>
+        <div class="stat-card green">
+          <div class="label">實收</div>
+          <div class="value">98.4<span class="unit">萬</span></div>
+        </div>
+        <div class="stat-card orange">
+          <div class="label">日利</div>
+          <div class="value">18.2<span class="unit">萬</span></div>
+        </div>
+        <div class="stat-card purple">
+          <div class="label">累利</div>
+          <div class="value">72.5<span class="unit">萬</span></div>
+        </div>
+        <div class="stat-card blue">
+          <div class="label">票面</div>
+          <div class="value">210.3<span class="unit">萬</span></div>
+        </div>
+        <div class="stat-card green">
+          <div class="label">票餘</div>
+          <div class="value">168.7<span class="unit">萬</span></div>
+        </div>
+        <div class="stat-card red">
+          <div class="label">日支</div>
+          <div class="value">3.2<span class="unit">萬</span></div>
+        </div>
+        <div class="stat-card orange">
+          <div class="label">現金</div>
+          <div class="value">45.8<span class="unit">萬</span></div>
+        </div>
+      </div>
+
+      <!-- Customer Activity -->
+      <h3 style="margin-bottom:12px;font-size:1.1rem">客戶動態</h3>
+      <div class="stat-grid" style="grid-template-columns: repeat(5,1fr);">
+        <div class="stat-card">
+          <div class="label">今日出單</div>
+          <div class="value" style="color:#409eff">8</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">今日回報</div>
+          <div class="value" style="color:#67c23a">12</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">待處理</div>
+          <div class="value" style="color:#e6a23c">3</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">未對帳</div>
+          <div class="value" style="color:#f56c6c">1</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">人工確認</div>
+          <div class="value" style="color:#a855f7">4</div>
+        </div>
+      </div>
+
+      <!-- Sync Logs -->
+      <el-card shadow="hover" style="margin-top:16px">
+        <template #header><strong>最近同步紀錄</strong></template>
+        <div class="sync-item" v-for="log in syncLogs" :key="log.time">
+          <span class="sync-time">{{ log.time }}</span>
+          <el-tag :type="log.status === '成功' ? 'success' : 'warning'" size="small">{{ log.status }}</el-tag>
+          <span>{{ log.message }}</span>
+        </div>
+      </el-card>
+    </template>
+
+    <!-- ========== Reports ========== -->
+    <template v-if="currentRoute === '/reports'">
+      <h2 class="page-title">報表查詢</h2>
+
+      <!-- Filters -->
+      <div class="filter-bar">
+        <el-form :inline="true" :model="reportFilter" size="default">
+          <el-form-item label="姓名">
+            <el-input v-model="reportFilter.name" placeholder="搜尋姓名" clearable style="width:140px" />
+          </el-form-item>
+          <el-form-item label="日期範圍">
+            <el-date-picker v-model="reportFilter.dateRange" type="daterange"
+              start-placeholder="開始" end-placeholder="結束" style="width:260px"
+              value-format="YYYY-MM-DD" />
+          </el-form-item>
+          <el-form-item label="EO 代號">
+            <el-input v-model="reportFilter.eoCode" placeholder="代號" clearable style="width:100px" />
+          </el-form-item>
+          <el-form-item label="狀況">
+            <el-select v-model="reportFilter.status" placeholder="全部" clearable style="width:120px">
+              <el-option label="正常" value="正常" />
+              <el-option label="未收" value="未收" />
+              <el-option label="多收" value="多收" />
+              <el-option label="待確認" value="待確認" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="解析狀態">
+            <el-select v-model="reportFilter.parseStatus" placeholder="全部" clearable style="width:130px">
+              <el-option label="解析成功" value="解析成功" />
+              <el-option label="待人工確認" value="待人工確認" />
+            </el-select>
+          </el-form-item>
+          <el-form-item>
+            <el-checkbox v-model="reportFilter.hasUnpaid">有未收</el-checkbox>
+          </el-form-item>
+          <el-form-item>
+            <el-checkbox v-model="reportFilter.hasOverpaid">有多收</el-checkbox>
+          </el-form-item>
+        </el-form>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <el-button type="primary" @click="">查詢</el-button>
+          <el-button @click="resetReportFilter">清除</el-button>
+          <el-button type="success">匯出 Excel</el-button>
+          <el-button type="success" plain>匯出 CSV</el-button>
+          <el-button type="warning" plain>重新同步</el-button>
+        </div>
+      </div>
+
+      <!-- Summary Tags -->
+      <div class="summary-tags">
+        <el-tag type="info" effect="plain" size="large">共 {{ filteredReports.length }} 筆</el-tag>
+        <el-tag type="success" effect="plain" size="large">解析成功 {{ filteredReports.filter(r=>r.parseStatus==='解析成功').length }}</el-tag>
+        <el-tag type="warning" effect="plain" size="large">待人工確認 {{ filteredReports.filter(r=>r.parseStatus==='待人工確認').length }}</el-tag>
+        <el-tag type="danger" effect="plain" size="large">有未收 {{ filteredReports.filter(r=>r.unpaid>0).length }}</el-tag>
+      </div>
+
+      <!-- View Toggle -->
+      <div style="display:flex;justify-content:flex-end;margin-bottom:12px">
+        <el-radio-group v-model="reportViewMode" size="small">
+          <el-radio-button label="table">表格</el-radio-button>
+          <el-radio-button label="card">卡片</el-radio-button>
+        </el-radio-group>
+      </div>
+
+      <!-- Table View -->
+      <el-card v-if="reportViewMode==='table'" shadow="hover">
+        <el-table :data="filteredReports" stripe style="width:100%" size="default"
+          :header-cell-style="{ background:'#f5f7fa', fontWeight:'600' }">
+          <el-table-column prop="eo" label="EO" width="70" />
+          <el-table-column prop="name" label="姓名" width="90" />
+          <el-table-column prop="date" label="日期" width="110" />
+          <el-table-column prop="cashOut" label="出金" width="80" align="right">
+            <template #default="{row}">{{ row.cashOut.toFixed(1) }}</template>
+          </el-table-column>
+          <el-table-column prop="faceValue" label="票面" width="80" align="right">
+            <template #default="{row}">{{ row.faceValue.toFixed(1) }}</template>
+          </el-table-column>
+          <el-table-column prop="receivable" label="應收" width="80" align="right">
+            <template #default="{row}">{{ row.receivable.toFixed(1) }}</template>
+          </el-table-column>
+          <el-table-column prop="received" label="實收" width="80" align="right">
+            <template #default="{row}">{{ row.received.toFixed(1) }}</template>
+          </el-table-column>
+          <el-table-column prop="overpaid" label="多收" width="70" align="right">
+            <template #default="{row}">
+              <span :style="{ color: row.overpaid > 0 ? '#409eff' : '#c0c4cc' }">{{ row.overpaid.toFixed(1) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="unpaid" label="未收" width="70" align="right">
+            <template #default="{row}">
+              <span :style="{ color: row.unpaid > 0 ? '#f56c6c' : '#c0c4cc' }">{{ row.unpaid.toFixed(1) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="status" label="狀況" width="90" align="center">
+            <template #default="{row}">
+              <el-tag :type="statusType(row.status)" size="small" effect="dark">{{ row.status }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="balance" label="票面餘" width="80" align="right">
+            <template #default="{row}">{{ row.balance.toFixed(1) }}</template>
+          </el-table-column>
+          <el-table-column prop="code" label="代號" width="70" />
+          <el-table-column prop="parseStatus" label="解析狀態" width="110" align="center">
+            <template #default="{row}">
+              <el-tag :type="row.parseStatus==='解析成功' ? 'success' : 'warning'" size="small">{{ row.parseStatus }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="140" fixed="right">
+            <template #default>
+              <el-button size="small" text type="primary">原始訊息</el-button>
+              <el-button size="small" text type="warning">編輯</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </el-card>
+
+      <!-- Card View -->
+      <div v-else class="card-grid">
+        <div class="data-card" v-for="r in filteredReports" :key="r.eo + r.name">
+          <div class="card-header">
+            <span class="card-name">{{ r.name }}</span>
+            <el-tag :type="statusType(r.status)" size="small" effect="dark">{{ r.status }}</el-tag>
+          </div>
+          <div class="card-row"><span class="card-label">EO / 代號</span><span>{{ r.eo }} / {{ r.code }}</span></div>
+          <div class="card-row"><span class="card-label">日期</span><span>{{ r.date }}</span></div>
+          <div class="card-row"><span class="card-label">出金</span><span>{{ r.cashOut.toFixed(1) }}</span></div>
+          <div class="card-row"><span class="card-label">票面</span><span>{{ r.faceValue.toFixed(1) }}</span></div>
+          <div class="card-row"><span class="card-label">應收 / 實收</span><span>{{ r.receivable.toFixed(1) }} / {{ r.received.toFixed(1) }}</span></div>
+          <div class="card-row">
+            <span class="card-label">多收 / 未收</span>
+            <span>
+              <span style="color:#409eff">{{ r.overpaid.toFixed(1) }}</span> /
+              <span style="color:#f56c6c">{{ r.unpaid.toFixed(1) }}</span>
+            </span>
+          </div>
+          <div class="card-row"><span class="card-label">票面餘</span><span>{{ r.balance.toFixed(1) }}</span></div>
+          <div class="card-row"><span class="card-label">解析</span>
+            <el-tag :type="r.parseStatus==='解析成功' ? 'success' : 'warning'" size="small">{{ r.parseStatus }}</el-tag>
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px">
+            <el-button size="small" type="primary" plain>原始訊息</el-button>
+            <el-button size="small" type="warning" plain>編輯</el-button>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <!-- ========== Customers ========== -->
+    <template v-if="currentRoute === '/customers'">
+      <h2 class="page-title">客戶列表</h2>
+
+      <div class="filter-bar">
+        <el-form :inline="true" size="default">
+          <el-form-item label="姓名">
+            <el-input v-model="custFilter.name" placeholder="搜尋姓名" clearable style="width:180px" />
+          </el-form-item>
+          <el-form-item label="狀態">
+            <el-select v-model="custFilter.status" placeholder="全部" clearable style="width:130px">
+              <el-option label="已回報" value="已回報" />
+              <el-option label="待回報" value="待回報" />
+              <el-option label="未回報" value="未回報" />
+            </el-select>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary">查詢</el-button>
+            <el-button @click="custFilter = { name: '', status: '' }">清除</el-button>
+          </el-form-item>
+        </el-form>
+      </div>
+
+      <div class="summary-tags">
+        <el-tag effect="plain" size="large">今日出單 8</el-tag>
+        <el-tag type="success" effect="plain" size="large">已回報 12</el-tag>
+        <el-tag type="warning" effect="plain" size="large">待處理 3</el-tag>
+        <el-tag type="danger" effect="plain" size="large">未對帳 1</el-tag>
+        <el-tag type="info" effect="plain" size="large">人工確認 4</el-tag>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;margin-bottom:12px">
+        <el-radio-group v-model="custViewMode" size="small">
+          <el-radio-button label="table">表格</el-radio-button>
+          <el-radio-button label="card">卡片</el-radio-button>
+        </el-radio-group>
+      </div>
+
+      <el-card v-if="custViewMode==='table'" shadow="hover">
+        <el-table :data="filteredCustomers" stripe style="width:100%"
+          :header-cell-style="{ background:'#f5f7fa', fontWeight:'600' }">
+          <el-table-column prop="name" label="姓名" width="90" />
+          <el-table-column prop="age" label="年齡" width="70" align="center" />
+          <el-table-column prop="phone" label="電話" width="130" />
+          <el-table-column prop="area" label="地區" width="80" />
+          <el-table-column prop="job" label="職業" width="100" />
+          <el-table-column prop="demand" label="資金需求" width="100" align="right">
+            <template #default="{row}">{{ row.demand }}萬</template>
+          </el-table-column>
+          <el-table-column prop="orderTime" label="出單時間" width="110" />
+          <el-table-column prop="lastReport" label="最新回報" width="110" />
+          <el-table-column prop="reportCount" label="回報次數" width="90" align="center" />
+          <el-table-column prop="status" label="狀態" width="90" align="center">
+            <template #default="{row}">
+              <el-tag :type="custStatusType(row.status)" size="small" effect="dark">{{ row.status }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="100" fixed="right">
+            <template #default>
+              <el-button size="small" text type="primary">查看詳情</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </el-card>
+
+      <div v-else class="card-grid">
+        <div class="data-card" v-for="c in filteredCustomers" :key="c.name">
+          <div class="card-header">
+            <span class="card-name">{{ c.name }}</span>
+            <el-tag :type="custStatusType(c.status)" size="small" effect="dark">{{ c.status }}</el-tag>
+          </div>
+          <div class="card-row"><span class="card-label">年齡</span><span>{{ c.age }}</span></div>
+          <div class="card-row"><span class="card-label">電話</span><span>{{ c.phone }}</span></div>
+          <div class="card-row"><span class="card-label">地區</span><span>{{ c.area }}</span></div>
+          <div class="card-row"><span class="card-label">職業</span><span>{{ c.job }}</span></div>
+          <div class="card-row"><span class="card-label">資金需求</span><span>{{ c.demand }}萬</span></div>
+          <div class="card-row"><span class="card-label">出單</span><span>{{ c.orderTime }}</span></div>
+          <div class="card-row"><span class="card-label">最新回報</span><span>{{ c.lastReport }}</span></div>
+          <div class="card-row"><span class="card-label">回報次數</span><span>{{ c.reportCount }}</span></div>
+          <div style="margin-top:12px">
+            <el-button size="small" type="primary" plain>查看詳情</el-button>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <!-- ========== Sync Records ========== -->
+    <template v-if="currentRoute === '/sync'">
+      <h2 class="page-title">同步紀錄</h2>
+      <el-card shadow="hover">
+        <el-table :data="syncRecords" stripe style="width:100%"
+          :header-cell-style="{ background:'#f5f7fa', fontWeight:'600' }">
+          <el-table-column prop="time" label="時間" width="180" />
+          <el-table-column prop="status" label="狀態" width="100" align="center">
+            <template #default="{row}">
+              <el-tag :type="row.status === '成功' ? 'success' : row.status === '失敗' ? 'danger' : 'warning'" size="small" effect="dark">{{ row.status }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="source" label="來源" width="140" />
+          <el-table-column prop="count" label="訊息數" width="100" align="center" />
+          <el-table-column prop="parsed" label="解析成功" width="100" align="center">
+            <template #default="{row}"><span style="color:#67c23a">{{ row.parsed }}</span></template>
+          </el-table-column>
+          <el-table-column prop="pending" label="待確認" width="100" align="center">
+            <template #default="{row}"><span style="color:#e6a23c">{{ row.pending }}</span></template>
+          </el-table-column>
+          <el-table-column prop="note" label="備註" />
+        </el-table>
+      </el-card>
+    </template>
+
+    <!-- ========== Settings ========== -->
+    <template v-if="currentRoute === '/settings'">
+      <h2 class="page-title">系統設定</h2>
+
+      <div class="settings-section">
+        <h3>Telegram 群組連線</h3>
+        <el-form label-width="140px" style="max-width:600px">
+          <el-form-item label="Bot Token">
+            <el-input placeholder="輸入 Bot Token" show-password value="7123456789:AAH..." />
+          </el-form-item>
+          <el-form-item label="群組 Chat ID">
+            <el-input placeholder="輸入 Chat ID" value="-1001234567890" />
+          </el-form-item>
+          <el-form-item label="同步頻率">
+            <el-select model-value="5min" style="width:200px">
+              <el-option label="每 1 分鐘" value="1min" />
+              <el-option label="每 5 分鐘" value="5min" />
+              <el-option label="每 15 分鐘" value="15min" />
+              <el-option label="每 30 分鐘" value="30min" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="連線狀態">
+            <div class="conn-status">
+              <div class="conn-dot"></div>
+              <span style="color:#67c23a;font-weight:600">已連線</span>
+            </div>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary">測試連線</el-button>
+            <el-button type="success">儲存設定</el-button>
+          </el-form-item>
+        </el-form>
+      </div>
+
+      <div class="settings-section">
+        <h3>顯示設定</h3>
+        <el-form label-width="140px" style="max-width:600px">
+          <el-form-item label="字型大小">
+            <el-slider v-model="fontSizeVal" :min="12" :max="20" :step="1"
+              :marks="{ 12: '小', 14: '標準', 16: '大', 18: '特大' }"
+              @change="setFontSize"
+              style="width:300px" />
+          </el-form-item>
+          <el-form-item label="每頁筆數">
+            <el-select model-value="20" style="width:200px">
+              <el-option label="10 筆" value="10" />
+              <el-option label="20 筆" value="20" />
+              <el-option label="50 筆" value="50" />
+            </el-select>
+          </el-form-item>
+        </el-form>
+      </div>
+
+      <div class="settings-section">
+        <h3>解析規則</h3>
+        <el-form label-width="140px" style="max-width:600px">
+          <el-form-item label="自動解析">
+            <el-switch active-text="開啟" inactive-text="關閉" model-value="true" />
+          </el-form-item>
+          <el-form-item label="異常通知">
+            <el-switch active-text="開啟" inactive-text="關閉" model-value="true" />
+          </el-form-item>
+          <el-form-item label="未收提醒閾值">
+            <el-input-number :model-value="0.5" :step="0.1" :min="0" :max="10" /> 萬
+          </el-form-item>
+        </el-form>
+      </div>
+    </template>
+
+  </div>
+</div>
+
+<script src="https://unpkg.com/vue@3.4.15/dist/vue.global.prod.js"></script>
+<script src="https://unpkg.com/element-plus@2.4.4/dist/index.full.min.js"></script>
+<script src="https://unpkg.com/element-plus@2.4.4/dist/locale/zh-tw.min.js"></script>
+<script>
+const { createApp, ref, computed } = Vue;
+
+const app = createApp({
+  setup() {
+    // ----- Routing -----
+    const routes = [
+      { path: '/', label: '總覽' },
+      { path: '/reports', label: '報表查詢' },
+      { path: '/customers', label: '客戶列表' },
+      { path: '/sync', label: '同步紀錄' },
+      { path: '/settings', label: '設定' },
+    ];
+    const getRoute = () => {
+      const h = window.location.hash.replace('#', '') || '/';
+      return routes.find(r => r.path === h) ? h : '/';
+    };
+    const currentRoute = ref(getRoute());
+    window.addEventListener('hashchange', () => { currentRoute.value = getRoute(); });
+
+    // ----- Font Size -----
+    const fontSizeVal = ref(14);
+    const changeFontSize = (delta) => {
+      fontSizeVal.value = Math.max(12, Math.min(20, fontSizeVal.value + delta));
+      setFontSize(fontSizeVal.value);
+    };
+    const setFontSize = (val) => {
+      document.documentElement.style.setProperty('--eo-font-size', val + 'px');
+    };
+
+    // ----- Dashboard Data -----
+    const lastSyncTime = ref('2026-04-27 14:32:18');
+    const syncLogs = [
+      { time: '14:32:18', status: '成功', message: '同步 8 則訊息，解析 7 筆交易，1 筆待確認' },
+      { time: '14:27:05', status: '成功', message: '同步 5 則訊息，解析 5 筆交易' },
+      { time: '14:22:01', status: '成功', message: '同步 12 則訊息，解析 10 筆交易，2 筆待確認' },
+      { time: '14:16:44', status: '警告', message: '同步 3 則訊息，1 筆格式異常已跳過' },
+    ];
+
+    // ----- Reports Data -----
+    const reportData = [
+      { eo: 'EO-001', name: '王小明', date: '2026-04-27', code: 'DC', cashOut: 5.0, faceValue: 10.0, receivable: 2.0, received: 2.0, overpaid: 0, unpaid: 0, status: '正常', balance: 5.0, parseStatus: '解析成功' },
+      { eo: 'EO-002', name: '陳大華', date: '2026-04-27', code: 'AB', cashOut: 3.5, faceValue: 6.0, receivable: 1.5, received: 1.0, overpaid: 0, unpaid: 0.5, status: '未收', balance: 2.5, parseStatus: '解析成功' },
+      { eo: 'EO-003', name: '林美玲', date: '2026-04-27', code: 'EF', cashOut: 2.0, faceValue: 4.0, receivable: 1.0, received: 1.3, overpaid: 0.3, unpaid: 0, status: '多收', balance: 2.0, parseStatus: '解析成功' },
+      { eo: 'EO-004', name: '張志豪', date: '2026-04-27', code: 'GH', cashOut: 0, faceValue: 8.0, receivable: 2.0, received: 0, overpaid: 0, unpaid: 0, status: '待確認', balance: 8.0, parseStatus: '待人工確認' },
+      { eo: 'EO-005', name: '黃雅婷', date: '2026-04-27', code: 'JK', cashOut: 4.0, faceValue: 7.5, receivable: 1.5, received: 1.5, overpaid: 0, unpaid: 0, status: '正常', balance: 3.5, parseStatus: '解析成功' },
+      { eo: 'EO-006', name: '李建宏', date: '2026-04-26', code: 'LM', cashOut: 6.0, faceValue: 12.0, receivable: 2.5, received: 2.0, overpaid: 0, unpaid: 0.5, status: '未收', balance: 6.0, parseStatus: '解析成功' },
+      { eo: 'EO-007', name: '周淑芬', date: '2026-04-26', code: 'NP', cashOut: 3.0, faceValue: 5.0, receivable: 1.2, received: 1.2, overpaid: 0, unpaid: 0, status: '正常', balance: 2.0, parseStatus: '解析成功' },
+      { eo: 'EO-008', name: '吳志偉', date: '2026-04-26', code: 'QR', cashOut: 0, faceValue: 3.0, receivable: 0.8, received: 0, overpaid: 0, unpaid: 0, status: '待確認', balance: 3.0, parseStatus: '待人工確認' },
+      { eo: 'EO-009', name: '蔡美惠', date: '2026-04-26', code: 'ST', cashOut: 4.5, faceValue: 9.0, receivable: 2.0, received: 2.0, overpaid: 0, unpaid: 0, status: '正常', balance: 4.5, parseStatus: '解析成功' },
+      { eo: 'EO-010', name: '許家銘', date: '2026-04-26', code: 'UV', cashOut: 2.5, faceValue: 5.5, receivable: 1.3, received: 1.3, overpaid: 0, unpaid: 0, status: '正常', balance: 3.0, parseStatus: '解析成功' },
+      // Additional rows for volume
+      { eo: 'EO-011', name: '劉怡君', date: '2026-04-25', code: 'WX', cashOut: 3.2, faceValue: 6.5, receivable: 1.4, received: 1.4, overpaid: 0, unpaid: 0, status: '正常', balance: 3.3, parseStatus: '解析成功' },
+      { eo: 'EO-012', name: '鄭宇翔', date: '2026-04-25', code: 'YZ', cashOut: 5.5, faceValue: 11.0, receivable: 2.2, received: 1.8, overpaid: 0, unpaid: 0.4, status: '未收', balance: 5.5, parseStatus: '解析成功' },
+      { eo: 'EO-013', name: '楊淑惠', date: '2026-04-25', code: 'AC', cashOut: 1.8, faceValue: 3.5, receivable: 0.9, received: 1.1, overpaid: 0.2, unpaid: 0, status: '多收', balance: 1.7, parseStatus: '解析成功' },
+      { eo: 'EO-014', name: '趙文傑', date: '2026-04-25', code: 'BD', cashOut: 0, faceValue: 4.0, receivable: 1.0, received: 0, overpaid: 0, unpaid: 0, status: '待確認', balance: 4.0, parseStatus: '待人工確認' },
+      { eo: 'EO-015', name: '謝佳蓉', date: '2026-04-25', code: 'CE', cashOut: 7.0, faceValue: 14.0, receivable: 3.0, received: 3.0, overpaid: 0, unpaid: 0, status: '正常', balance: 7.0, parseStatus: '解析成功' },
+      { eo: 'EO-016', name: '呂國華', date: '2026-04-24', code: 'DF', cashOut: 2.8, faceValue: 5.5, receivable: 1.1, received: 1.1, overpaid: 0, unpaid: 0, status: '正常', balance: 2.7, parseStatus: '解析成功' },
+      { eo: 'EO-017', name: '蘇怡萍', date: '2026-04-24', code: 'EG', cashOut: 4.2, faceValue: 8.5, receivable: 1.8, received: 1.5, overpaid: 0, unpaid: 0.3, status: '未收', balance: 4.3, parseStatus: '解析成功' },
+      { eo: 'EO-018', name: '葉明德', date: '2026-04-24', code: 'FH', cashOut: 0, faceValue: 6.0, receivable: 1.5, received: 0, overpaid: 0, unpaid: 0, status: '待確認', balance: 6.0, parseStatus: '待人工確認' },
+    ];
+
+    const reportFilter = ref({
+      name: '', dateRange: null, eoCode: '', status: '', parseStatus: '',
+      hasUnpaid: false, hasOverpaid: false
+    });
+    const reportViewMode = ref('table');
+
+    const filteredReports = computed(() => {
+      return reportData.filter(r => {
+        if (reportFilter.value.name && !r.name.includes(reportFilter.value.name)) return false;
+        if (reportFilter.value.eoCode && !r.code.includes(reportFilter.value.eoCode.toUpperCase())) return false;
+        if (reportFilter.value.status && r.status !== reportFilter.value.status) return false;
+        if (reportFilter.value.parseStatus && r.parseStatus !== reportFilter.value.parseStatus) return false;
+        if (reportFilter.value.hasUnpaid && r.unpaid <= 0) return false;
+        if (reportFilter.value.hasOverpaid && r.overpaid <= 0) return false;
+        return true;
+      });
+    });
+
+    const resetReportFilter = () => {
+      reportFilter.value = { name: '', dateRange: null, eoCode: '', status: '', parseStatus: '', hasUnpaid: false, hasOverpaid: false };
+    };
+
+    const statusType = (s) => {
+      return { '正常': 'success', '未收': 'danger', '多收': '', '待確認': 'warning' }[s] || 'info';
+    };
+
+    // ----- Customers Data -----
+    const customerData = [
+      { name: '王小明', age: 35, phone: '0912-345-678', area: '台北', job: '工程師', demand: 50, orderTime: '2026-04-27 09:15', lastReport: '2026-04-27 14:20', reportCount: 3, status: '已回報' },
+      { name: '陳大華', age: 42, phone: '0923-456-789', area: '新北', job: '自營商', demand: 80, orderTime: '2026-04-27 10:30', lastReport: '2026-04-27 13:45', reportCount: 2, status: '已回報' },
+      { name: '林美玲', age: 38, phone: '0934-567-890', area: '桃園', job: '會計師', demand: 30, orderTime: '2026-04-27 08:45', lastReport: '2026-04-27 12:10', reportCount: 4, status: '已回報' },
+      { name: '張志豪', age: 29, phone: '0945-678-901', area: '台中', job: '業務員', demand: 100, orderTime: '2026-04-27 11:20', lastReport: '-', reportCount: 0, status: '待回報' },
+      { name: '黃雅婷', age: 31, phone: '0956-789-012', area: '高雄', job: '護理師', demand: 45, orderTime: '2026-04-27 09:50', lastReport: '2026-04-27 14:05', reportCount: 2, status: '已回報' },
+      { name: '李建宏', age: 48, phone: '0967-890-123', area: '台南', job: '教師', demand: 120, orderTime: '2026-04-26 14:30', lastReport: '2026-04-27 10:20', reportCount: 5, status: '已回報' },
+      { name: '周淑芬', age: 55, phone: '0978-901-234', area: '新竹', job: '退休', demand: 60, orderTime: '2026-04-26 16:10', lastReport: '2026-04-27 11:30', reportCount: 3, status: '已回報' },
+      { name: '吳志偉', age: 33, phone: '0989-012-345', area: '彰化', job: '技師', demand: 40, orderTime: '2026-04-26 13:25', lastReport: '-', reportCount: 0, status: '未回報' },
+      { name: '蔡美惠', age: 44, phone: '0910-123-456', area: '台北', job: '主管', demand: 90, orderTime: '2026-04-26 10:40', lastReport: '2026-04-27 09:15', reportCount: 6, status: '已回報' },
+      { name: '許家銘', age: 27, phone: '0921-234-567', area: '新北', job: '工程師', demand: 35, orderTime: '2026-04-26 15:55', lastReport: '2026-04-27 13:00', reportCount: 2, status: '已回報' },
+    ];
+
+    const custFilter = ref({ name: '', status: '' });
+    const custViewMode = ref('table');
+
+    const filteredCustomers = computed(() => {
+      return customerData.filter(c => {
+        if (custFilter.value.name && !c.name.includes(custFilter.value.name)) return false;
+        if (custFilter.value.status && c.status !== custFilter.value.status) return false;
+        return true;
+      });
+    });
+
+    const custStatusType = (s) => {
+      return { '已回報': 'success', '待回報': 'warning', '未回報': 'danger' }[s] || 'info';
+    };
+
+    // ----- Sync Records -----
+    const syncRecords = [
+      { time: '2026-04-27 14:32:18', status: '成功', source: 'EO 報表工作群', count: 8, parsed: 7, pending: 1, note: '' },
+      { time: '2026-04-27 14:27:05', status: '成功', source: 'EO 報表工作群', count: 5, parsed: 5, pending: 0, note: '' },
+      { time: '2026-04-27 14:22:01', status: '成功', source: 'EO 報表工作群', count: 12, parsed: 10, pending: 2, note: '' },
+      { time: '2026-04-27 14:16:44', status: '失敗', source: 'EO 報表工作群', count: 3, parsed: 2, pending: 0, note: '1 筆格式異常' },
+      { time: '2026-04-27 14:10:30', status: '成功', source: 'EO 報表工作群', count: 6, parsed: 6, pending: 0, note: '' },
+      { time: '2026-04-27 14:05:12', status: '成功', source: 'EO 報表工作群', count: 2, parsed: 1, pending: 1, note: '' },
+      { time: '2026-04-27 13:58:45', status: '成功', source: 'EO 報表工作群', count: 9, parsed: 8, pending: 1, note: '' },
+      { time: '2026-04-27 13:52:20', status: '成功', source: 'EO 報表工作群', count: 4, parsed: 4, pending: 0, note: '' },
+      { time: '2026-04-27 13:45:08', status: '失敗', source: 'EO 報表工作群', count: 0, parsed: 0, pending: 0, note: 'Telegram API 逾時' },
+      { time: '2026-04-27 13:40:01', status: '成功', source: 'EO 報表工作群', count: 7, parsed: 7, pending: 0, note: '' },
+      { time: '2026-04-27 13:34:55', status: '成功', source: 'EO 報表工作群', count: 3, parsed: 3, pending: 0, note: '' },
+      { time: '2026-04-27 13:28:30', status: '成功', source: 'EO 報表工作群', count: 5, parsed: 4, pending: 1, note: '' },
+    ];
+
+    return {
+      routes, currentRoute,
+      fontSizeVal, changeFontSize, setFontSize,
+      lastSyncTime, syncLogs,
+      reportFilter, reportViewMode, filteredReports, resetReportFilter, statusType,
+      customerData, custFilter, custViewMode, filteredCustomers, custStatusType,
+      syncRecords,
+    };
+  }
+});
+
+app.use(ElementPlus, { locale: ElementPlusLocaleZhTw });
+app.mount('#app');
+</script>
+</body>
+</html>
